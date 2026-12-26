@@ -1,5 +1,5 @@
 // Works offline. Network first, so an update on GitHub reaches the phone.
-const CACHE = 'labour-book-v2';
+const CACHE = 'labour-book-v3';
 const FILES = ['./', 'index.html', 'style.css', 'app.js', 'manifest.json', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(

@@ -53,6 +53,10 @@ Object.assign(T.hi, {grand:'सभी ग्रुप का कुल',calTab:'
 Object.assign(T.or, {grand:'ସବୁ ଗ୍ରୁପର ମୋଟ',calTab:'📅 କ୍ୟାଲେଣ୍ଡର',addGroup:'＋ ଗ୍ରୁପ ଯୋଡ଼ନ୍ତୁ',newGroup:'ନୂଆ ଗ୍ରୁପର ନାମ',remove:'🗑️ ହଟାନ୍ତୁ',removeAsk:'ଏହି ଖାଲି ଗ୍ରୁପ ହଟାଇବେ?',
   shareWA:'📲 WhatsApp ରେ ପଠାନ୍ତୁ',sharePic:'🖼️ ରଙ୍ଗୀନ ଫଟୋ ପଠାନ୍ତୁ',shareMsg:'💬 ମେସେଜ୍ ଭାବେ ପଠାନ୍ତୁ',workDays:'କାମ ଦିନ',dayNone:'ଏହି ଦିନ କୌଣସି ଟଙ୍କା ଦିଆଯାଇନାହିଁ',shareDay:'📲 ଏହି ଦିନର ରିପୋର୍ଟ ପଠାନ୍ତୁ',more:'ଫଟୋ'});
 
+Object.assign(T.en,{sharePdf:'📄 Share PDF file',saved2:'File saved in Downloads. In WhatsApp press 📎 → Document and choose it.'});
+Object.assign(T.hi,{sharePdf:'📄 PDF फ़ाइल भेजें',saved2:'फ़ाइल Downloads में सेव हुई। WhatsApp में 📎 → Document दबाकर चुनें।'});
+Object.assign(T.or,{sharePdf:'📄 PDF ଫାଇଲ ପଠାନ୍ତୁ',saved2:'ଫାଇଲ Downloads ରେ ସେଭ୍ ହେଲା। WhatsApp ରେ 📎 → Document ଦବାଇ ବାଛନ୍ତୁ।'});
+
 /* ---------- data ---------- */
 // Money is stored as whole paise so that totals never drift.
 const MAX_GROUPS = 40;
@@ -432,8 +436,8 @@ function reportText(day){
 }
 
 // colourful report pictures; a long report continues on the next picture
-function drawReport(day){
-  const r = reportData(day), W = 1080, MAXH = 2600;
+function drawReport(day, MAXH = 2600){
+  const r = reportData(day), W = 1080;
   const font = 'system-ui, "Noto Sans Devanagari", "Noto Sans Oriya", sans-serif';
   const blocks = [];
   for (const x of r.sections) {
@@ -485,10 +489,45 @@ function drawReport(day){
   });
 }
 
-let shareDay = null, pictures = [];
+// minimal PDF writer: one A4 page for each canvas
+function makePdf(canvases){
+  const enc = new TextEncoder(), parts = [], offsets = [];
+  let size = 0;
+  const put = x => { const b = typeof x === 'string' ? enc.encode(x) : x; parts.push(b); size += b.length; };
+  const obj = (n, head, stream) => {
+    offsets[n] = size;
+    put(`${n} 0 obj\n${head}\n`);
+    if (stream) { put('stream\n'); put(stream); put('\nendstream\n'); }
+    put('endobj\n');
+  };
+  const count = canvases.length;
+  put('%PDF-1.4\n');
+  obj(1, '<< /Type /Catalog /Pages 2 0 R >>');
+  obj(2, `<< /Type /Pages /Count ${count} /Kids [${canvases.map((c,i) => `${3+i*3} 0 R`).join(' ')}] >>`);
+  canvases.forEach((c,i) => {
+    const page = 3 + i*3, W = 595, H = 842;
+    const k = Math.min(W / c.width, H / c.height), w = c.width*k, h = c.height*k;
+    const jpg = Uint8Array.from(atob(c.toDataURL('image/jpeg', .92).split(',')[1]), ch => ch.charCodeAt(0));
+    const draw = `q ${w.toFixed(2)} 0 0 ${h.toFixed(2)} ${((W-w)/2).toFixed(2)} ${(H-h).toFixed(2)} cm /Im0 Do Q`;
+    obj(page, `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${W} ${H}] /Resources << /XObject << /Im0 ${page+2} 0 R >> >> /Contents ${page+1} 0 R >>`);
+    obj(page+1, `<< /Length ${draw.length} >>`, draw);
+    obj(page+2, `<< /Type /XObject /Subtype /Image /Width ${c.width} /Height ${c.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpg.length} >>`, jpg);
+  });
+  const xref = size, total = 3 + count*3;
+  put(`xref\n0 ${total}\n0000000000 65535 f \n`);
+  for (let n = 1; n < total; n++) put(String(offsets[n]).padStart(10,'0') + ' 00000 n \n');
+  put(`trailer\n<< /Size ${total} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`);
+  return new File(parts, `labour-report-${localInput(Date.now()).slice(0,10)}.pdf`, {type:'application/pdf'});
+}
+
+let shareDay = null, pictures = [], pdfFile = null;
 async function openShare(day = null){
   shareDay = day; pictures = [];
   $('shareBox').hidden = true;
+  $('shareNote').textContent = '';
+  // wa.me opens WhatsApp with the message already typed
+  $('waLink').href = 'https://wa.me/?text=' + encodeURIComponent(reportText(day));
+  pdfFile = makePdf(drawReport(day, 1030));
   $('preview').innerHTML = '';
   $('picBtn').disabled = true;
   $('shareDlg').showModal();
@@ -510,12 +549,7 @@ async function sharePictures(files){
     try { await navigator.share({files}); return; } catch (e) { if (e.name === 'AbortError') return; }
   }
   for (const f of files) download(f.name, f.type, f);
-}
-async function shareText(text){
-  if (navigator.share) {
-    try { await navigator.share({text}); return; } catch (e) { if (e.name === 'AbortError') return; }
-  }
-  window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank', 'noopener');
+  $('shareNote').textContent = t('saved2');
 }
 /* END PLATFORM */
 
@@ -605,7 +639,7 @@ $('prevMonth').onclick = () => moveMonth(-1);
 $('nextMonth').onclick = () => moveMonth(1);
 $('waBtn').onclick = () => openShare();
 $('picBtn').onclick = () => sharePictures(pictures);
-$('textShareBtn').onclick = () => shareText(reportText(shareDay));
+$('pdfBtn').onclick = () => sharePictures([pdfFile]);
 $('undo').onclick = () => { $('toast').hidden = true; if (undoFn) undoFn(); undoFn = null; };
 
 $('delBtn').onclick = async () => {

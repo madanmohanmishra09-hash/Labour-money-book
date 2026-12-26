@@ -141,8 +141,10 @@
   <div class="askbox">
     <div class="dhead"><h2 data-t="shareWA">Share on WhatsApp</h2><button type="button" class="close" data-close aria-label="Close">✕</button></div>
     <div id="preview"></div>
+    <button class="wide wa" id="pdfBtn" data-t="sharePdf">Share PDF file</button>
     <button class="wide wa" id="picBtn" data-t="sharePic">Share colour picture</button>
-    <button class="wide" id="textShareBtn" data-t="shareMsg">Share as message</button>
+    <a class="wide linkbtn" id="waLink" data-t="shareMsg" target="_blank" rel="noopener">Send as message</a>
+    <p class="note" id="shareNote" role="status"></p>
     <textarea id="shareBox" readonly rows="8" hidden></textarea>
   </div>
 </dialog>

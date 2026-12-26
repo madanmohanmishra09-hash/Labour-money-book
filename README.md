@@ -6,7 +6,7 @@ Made to be easy for senior citizens.
 ## Features
 - Add as many groups (work places) as needed, up to 40; rename them; remove empty ones
 - Calendar showing every working day, with that day's entries and report
-- Colourful report picture for WhatsApp, or a text message
+- Colourful PDF file or picture for WhatsApp, or a text message
 - Three steps to add: group → name → money. Date and time are added automatically
 - Total of each group and grand total on top, total of each labourer on their row
 - Cumulative (running) total after every entry, kept separately for each group
