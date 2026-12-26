@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#14532d">
+<title>Labour Money Book</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div class="bar">
+    <h1 data-t="title">Labour Money Book</h1>
+    <button class="hbtn" id="smallBtn" aria-label="Smaller text">A−</button>
+    <button class="hbtn" id="bigBtn" aria-label="Bigger text">A+</button>
+    <select id="lang" aria-label="Language">
+      <option value="en">English</option>
+      <option value="hi">हिन्दी</option>
+      <option value="or">ଓଡ଼ିଆ</option>
+    </select>
+  </div>
+  <div class="grand">
+    <span data-t="grand">Total of all groups</span>
+    <strong id="grand">₹0</strong>
+    <small id="grandToday"></small>
+  </div>
+</header>
+
+<main>
+  <section id="cards" class="cards"></section>
+
+  <button class="wide wa" id="waBtn" data-t="shareWA">Share on WhatsApp</button>
+
+  <nav class="tabs">
+    <button id="tabL" data-t="labourTab">Labour list</button>
+    <button id="tabR" data-t="recordTab">All entries</button>
+    <button id="tabC" data-t="calTab">Calendar</button>
+    <button id="tabM" data-t="moreTab">More</button>
+  </nav>
+
+  <section id="labourView">
+    <input id="search" type="search" autocomplete="off">
+    <div id="list"></div>
+  </section>
+
+  <section id="recordView" hidden>
+    <div class="seg" id="period">
+      <button data-p="today" data-t="today">Today</button>
+      <button data-p="week" data-t="week">Last 7 days</button>
+      <button data-p="month" data-t="month">This month</button>
+      <button data-p="all" data-t="all">All</button>
+    </div>
+    <p class="periodsum" id="periodSum"></p>
+    <div id="records"></div>
+  </section>
+
+  <section id="calView" hidden>
+    <div class="month">
+      <button id="prevMonth" aria-label="Previous month">◀</button>
+      <h2 id="monthName"></h2>
+      <button id="nextMonth" aria-label="Next month">▶</button>
+    </div>
+    <p class="periodsum" id="monthSum"></p>
+    <div class="cal" id="cal"></div>
+    <div id="dayBox"></div>
+  </section>
+
+  <section id="moreView" hidden>
+    <button class="wide" id="shareBtn" data-t="share">Share report (WhatsApp)</button>
+    <button class="wide" id="csvBtn" data-t="csv">Download Excel file (CSV)</button>
+    <button class="wide" id="printBtn" data-t="print">Print / Save as PDF</button>
+    <button class="wide" id="backupBtn" data-t="backup">Save backup file</button>
+    <button class="wide" id="restoreBtn" data-t="restore">Restore from backup</button>
+    <button class="wide danger" id="clearBtn" data-t="clear">Delete all entries</button>
+    <input type="file" id="restoreFile" accept=".json,application/json" hidden>
+    <p class="note" data-t="note">All data stays only in this phone. Save a backup every week.</p>
+  </section>
+</main>
+
+<button id="addBtn"><span aria-hidden="true">＋</span> <span data-t="give">Give Money</span></button>
+
+<dialog id="entryDlg">
+  <form id="entryForm" novalidate>
+    <div class="dhead">
+      <h2 id="entryTitle"></h2>
+      <button type="button" class="close" data-close aria-label="Close">✕</button>
+    </div>
+
+    <h3><b>1</b> <span data-t="whichGroup">Which group?</span></h3>
+    <div class="pick" id="groupPick"></div>
+
+    <h3><b>2</b> <span data-t="who">Labour name</span></h3>
+    <div class="chips" id="nameChips"></div>
+    <div class="row">
+      <input id="name" type="text" maxlength="60" autocomplete="off">
+      <button type="button" id="mic" aria-label="Speak name">🎤</button>
+    </div>
+
+    <h3><b>3</b> <span data-t="howMuch">Money taken (₹)</span></h3>
+    <input id="amount" type="text" inputmode="decimal" autocomplete="off" placeholder="0">
+    <p id="words"></p>
+    <div class="chips money" id="moneyChips">
+      <button type="button" data-a="50">+50</button>
+      <button type="button" data-a="100">+100</button>
+      <button type="button" data-a="200">+200</button>
+      <button type="button" data-a="500">+500</button>
+      <button type="button" data-a="1000">+1000</button>
+      <button type="button" data-a="0" data-t="erase">Erase</button>
+    </div>
+
+    <input id="memo" type="text" maxlength="100" autocomplete="off">
+    <label id="whenWrap" class="when" hidden><span data-t="when">Date and time</span>
+      <input id="when" type="datetime-local">
+    </label>
+    <p class="auto" id="autoTime"></p>
+
+    <p class="error" id="error" role="alert"></p>
+    <div class="dfoot">
+      <p id="summary"></p>
+      <button type="submit" class="save" data-t="save">✔ SAVE</button>
+      <button type="button" class="wide danger" id="delBtn" data-t="del" hidden>Delete this entry</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="askDlg">
+  <form method="dialog">
+    <p id="askText"></p>
+    <input id="askInput" type="text" maxlength="30" autocomplete="off">
+    <div class="row">
+      <button value="no" class="wide" data-t="cancel">Cancel</button>
+      <button value="yes" class="wide ok" data-t="yes">Yes</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="shareDlg">
+  <div class="askbox">
+    <div class="dhead"><h2 data-t="shareWA">Share on WhatsApp</h2><button type="button" class="close" data-close aria-label="Close">✕</button></div>
+    <div id="preview"></div>
+    <button class="wide wa" id="picBtn" data-t="sharePic">Share colour picture</button>
+    <button class="wide" id="textShareBtn" data-t="shareMsg">Share as message</button>
+    <textarea id="shareBox" readonly rows="8" hidden></textarea>
+  </div>
+</dialog>
+
+<div id="toast" role="status" hidden><span id="toastText"></span><button id="undo" data-t="undo">Undo</button></div>
+
+<div id="printArea"></div>
+<script src="app.js"></script>
+</body>
+</html>
